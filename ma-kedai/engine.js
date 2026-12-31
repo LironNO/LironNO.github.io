@@ -74,5 +74,19 @@ ${L.join('\n')}
    if(d.tiers){const b=D.benefits.find(b=>b.id===d.tiers);if(!b)continue;const t=this.tiers(b.rule.v,amt,c.loaded[d.card]||0);save=t.save;load=amt-t.over;rest=t.over}else if(d.face){if(amt<d.face)continue;save=d.face-d.price}else save=amt*d.off;
    if(save>=1)L.push({d,price:amt-save,was:amt,worth:amt-save,sure:!d.why||!!d.tiers||!!d.face,load,rest,save})}
   L.sort((a,b)=>a.gone-b.gone||b.sure-a.sure||a.worth-b.worth||a.price-b.price);const win=L[0]||null;
-  return{win,amt:D.groups[g].amt?amt:0,rest:L.slice(1).sort((a,b)=>a.gone-b.gone||a.worth-b.worth),all:L}}};
+  return{win,amt:D.groups[g].amt?amt:0,rest:L.slice(1).sort((a,b)=>a.gone-b.gone||a.worth-b.worth),all:L}},
+ // Reads a gift voucher out of a pasted message: name, amount, code, extra code, expiry and link. Whatever it cannot find stays empty.
+ voucher(t){t=String(t||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,3000);const url=(t.match(/https:\/\/[^\s<>"']+/)||[''])[0].replace(/[).,]+$/,'');let r=t.replace(/https?:\/\/\S+/g,' ');
+  const V=[['BuyMe',/buy\s?me|ביימי|באיימי/i],['תו הזהב',/תו הזהב/],['התו המלא',/התו המלא/],['Dream Card',/dream\s?card|דרים קארד/i],['גיפט קארד עזריאלי',/עזריאלי|azrieli/i],['קניוני עופר',/עופר|ofer/i],['נופשונית',/נופשונית/],['גולד קארד',/gold\s?card|גולד קארד/i],['מקס גיפט קארד',/max\s?gift|מקס גיפט/i],['ישראכרט גיפט קארד',/ישראכרט/],['שופרסל',/שופרסל/],['סינמה סיטי',/סינמה סיטי|cinema city/i],['הוט סינמה',/הוט סינמה|hot cinema/i],['פלאנט',/פלאנט|planet/i],['ספא',/ספא|מסאז|עיסוי/],['גיפט קארד',/gift\s?card|גיפט\s?קארד/i]];
+  const name=(V.find(v=>v[1].test(t))||[''])[0];
+  const D=[];r=r.replace(/(\d{1,2})[./-](\d{1,2})[./-](20\d\d|\d\d)(?!\d)|(20\d\d)-(\d\d)-(\d\d)/g,(m,d,mo,y,Y,M,G,i)=>{const a=Y?[+Y,+M,+G]:[y.length===2?2000+ +y:+y,+mo,+d];if(a[1]>=1&&a[1]<=12&&a[2]>=1&&a[2]<=31)D.push({s:a[0]+'-'+String(a[1]).padStart(2,'0')+'-'+String(a[2]).padStart(2,'0'),k:/תוקף|בתוקף|עד|valid|exp/i.test(r.slice(Math.max(0,i-22),i))});return' | '});
+  const exp=(D.filter(d=>d.k).pop()||(D.length===1?D[0]:null)||{s:''}).s;
+  const A=[];r=r.replace(/(\d[\d,]*(?:\.\d{1,2})?)\s*(?:₪|ש["״'׳]*ח(?![א-ת])|שקל(?:ים)?|NIS|ILS)|₪\s*(\d[\d,]*(?:\.\d{1,2})?)/gi,(m,a,b,i)=>{A.push({n:parseFloat((a||b).replace(/,/g,'')),k:/יתר|נותר|balance/i.test(r.slice(Math.max(0,i-22),i))?2:/בסך|סכום|שווי|על סך|value/i.test(r.slice(Math.max(0,i-16),i))?1:0});return' | '});
+  A.sort((a,b)=>b.k-a.k);const amt=A.length&&A[0].n>0&&A[0].n<100000?A[0].n:null;
+  let pin='';r=r.replace(/(cvv|cvc|pin|קוד סודי|קוד אימות|סיסמה|3 ספרות)[^\dא-ת\n]{0,8}(\d{3,6})(?!\d)/i,(m,a,b)=>{pin=b;return' | '});
+  r=r.replace(/(?<!\d)(?:\*\d{4}|1[-\s]?[78]00[-\s]?\d{3}[-\s]?\d{3}|(?:\+972[-\s]?|0)(?:5\d|[23489]|7\d)[-\s]?\d{3}[-\s]?\d{4})(?!\d)/g,' | ');
+  const ok=c=>{const n=c.replace(/[^A-Za-z0-9]/g,'');return n.length>=5&&n.length<=32&&/\d/.test(n)},T='([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+|(?=[A-Za-z]*\\d)[A-Za-z0-9]+(?: (?=[A-Za-z]*\\d)[A-Za-z0-9]+)*)';
+  let code='';for(const m of r.matchAll(new RegExp('(?:קוד|מספר|ברקוד|שובר|כרטיס|code|voucher)[^A-Za-z0-9|\\n]{0,24}[:\\s-]\\s*\\n?\\s*'+T,'gi')))if(ok(m[1])){code=m[1];break}
+  if(!code)code=[...r.matchAll(new RegExp(T,'g'))].map(m=>m[1].trim()).filter(ok).sort((a,b)=>b.replace(/\D/g,'').length-a.replace(/\D/g,'').length)[0]||'';
+  return{name,amt,code:code.trim(),pin,exp,url}}};
 if(typeof module!=='undefined')module.exports=Engine;
