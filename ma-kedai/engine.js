@@ -75,6 +75,10 @@ ${L.join('\n')}
    if(save>=1)L.push({d,price:amt-save,was:amt,worth:amt-save,sure:!d.why||!!d.tiers||!!d.face,load,rest,save})}
   L.sort((a,b)=>a.gone-b.gone||b.sure-a.sure||a.worth-b.worth||a.price-b.price);const win=L[0]||null;
   return{win,amt:D.groups[g].amt?amt:0,rest:L.slice(1).sort((a,b)=>a.gone-b.gone||a.worth-b.worth),all:L}},
+ // What to offer unasked: the best sure price for each place in the kinds of purchase a person likes, from the cards they hold. Ending soon first, then the biggest discount, taking turns between the kinds.
+ feed(D,on,likes,now=new Date(),n=10){const day=d=>{const a=d.split('-');return Math.round((new Date(+a[0],a[1]-1,+a[2])-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5)},Q=likes.filter(g=>D.groups[g]).map(g=>{const v=(D.deals.find(d=>d.g===g&&d.v)||{}).v,P=new Set;
+  return this.compare(D,g,{on,loaded:{},pts:null,amt:0,v},now).all.filter(x=>x.sure&&!x.gone&&!P.has(x.d.place)&&P.add(x.d.place)).map(x=>({g,x,key:[g,x.d.card,x.d.place,Math.round(x.price)].join('|'),end:x.d.until?day(x.d.until):999,off:x.price?(x.was?1-x.price/x.was:0):1})).sort((a,b)=>(a.end>14)-(b.end>14)||(a.end<=14?a.end-b.end:b.off-a.off))});
+  const R=[];for(let i=0;i<30&&R.length<n;i++)for(const L of Q)if(L[i]&&R.length<n)R.push(L[i]);return R},
  // Reads a gift voucher out of a pasted message: name, amount, code, extra code, expiry and link. Whatever it cannot find stays empty.
  voucher(t){t=String(t||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,3000);const url=(t.match(/https:\/\/[^\s<>"']+/)||[''])[0].replace(/[).,]+$/,'');let r=t.replace(/https?:\/\/\S+/g,' ');
   const V=[['BuyMe',/buy\s?me|ביימי|באיימי/i],['תו הזהב',/תו הזהב/],['התו המלא',/התו המלא/],['Dream Card',/dream\s?card|דרים קארד/i],['גיפט קארד עזריאלי',/עזריאלי|azrieli/i],['קניוני עופר',/עופר|ofer/i],['נופשונית',/נופשונית/],['גולד קארד',/gold\s?card|גולד קארד/i],['מקס גיפט קארד',/max\s?gift|מקס גיפט/i],['ישראכרט גיפט קארד',/ישראכרט/],['שופרסל',/שופרסל/],['סינמה סיטי',/סינמה סיטי|cinema city/i],['הוט סינמה',/הוט סינמה|hot cinema/i],['פלאנט',/פלאנט|planet/i],['ספא',/ספא|מסאז|עיסוי/],['גיפט קארד',/gift\s?card|גיפט\s?קארד/i]];
